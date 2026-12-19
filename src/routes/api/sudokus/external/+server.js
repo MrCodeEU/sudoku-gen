@@ -1,5 +1,4 @@
-import { json } from '@sveltejs/kit';
-import * as db from '$lib/server/db';
+import * as db from '#lib/server/db.js';
 
 function checkBasicAuth(request) {
     const authHeader = request.headers.get('authorization');
@@ -33,9 +32,9 @@ export async function POST({ request }) {
 
     // Check if already exists and skip gracefully
     if (db.doesSudokuExist(sudoku.id)) {
-        return json({ id: sudoku.id, skipped: true }, { status: 200 });
+        return Response.json({ id: sudoku.id, skipped: true }, { status: 200 });
     }
 
     const result = db.uploadSudoku(sudoku);
-    return json(result, { status: 201 });
+    return Response.json(result, { status: 201 });
 }

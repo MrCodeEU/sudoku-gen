@@ -1,5 +1,5 @@
 <script>
-    import { uploadSudoku, doesSudokuExist } from '$lib/client/api';
+    import { uploadSudoku, doesSudokuExist } from '#lib/client/api.js';
     
     export let sudokus = [];
     

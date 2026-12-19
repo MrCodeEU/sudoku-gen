@@ -1,9 +1,9 @@
 <script>
-    import SudokuGrid from '$lib/components/SudokuGrid.svelte';
-    import { getValidBoxCombinations } from '$lib/sudokuGen';
-    import { browser } from '$app/environment';
-    import { uploadSudoku } from '$lib/client/api';  // Change this line
-    import BulkUpload from '$lib/components/BulkUpload.svelte';
+    import SudokuGrid from '#lib/components/SudokuGrid.svelte';
+    import { getValidBoxCombinations } from '#lib/sudokuGen.js';
+    import { browser } from '$app/env';
+    import { uploadSudoku } from '#lib/client/api.js'; // Change this line
+    import BulkUpload from '#lib/components/BulkUpload.svelte';
     
     let layoutType = 'regular';
     let gridSize = 9;
@@ -21,7 +21,7 @@
 
     $: validSizes = [4, 6, 8, 9, 12, 16];
     $: boxCombinations = getValidBoxCombinations(gridSize);
-    $: if (boxCombinations.length > 0 && !boxCombinations.some(c => c.width === boxConfig.width && c.height === boxConfig.height)) {
+    $: if (boxCombinations.length > 0 && !boxCombinations.some((c) => c.width === boxConfig.width && c.height === boxConfig.height)) {
         boxConfig = boxCombinations[0];
     }
 
@@ -55,7 +55,7 @@
                     progressGrid = currentProgressGrid;
                 } else if (type === 'success') {
                     console.log('Received new puzzles:', puzzles);
-                    sudokuDataList = puzzles.map(puzzle => ({
+                    sudokuDataList = puzzles.map((puzzle) => ({
                         ...puzzle,
                         id: generateSudokuId(puzzle),
                         timestamp: Date.now()
@@ -122,19 +122,15 @@
         
         // Using a more thorough hashing approach
         return Array.from(str).reduce((hash, char) => {
-            const chr = char.charCodeAt(0);
-            hash = ((hash << 5) - hash) + chr;
-            hash = hash & hash;
-            return Math.abs(hash);
+                const chr = char.charCodeAt(0);
+                hash = (hash << 5) - hash + chr;
+                hash = hash & hash;
+                return Math.abs(hash);
         }, 0).toString(36);
     }
 
     function exportSudokus() {
-        const exportData = sudokuDataList.map(sudoku => ({
-            ...sudoku,
-            id: generateSudokuId(sudoku)
-        }));
-        
+        const exportData = sudokuDataList.map((sudoku) => ({ ...sudoku, id: generateSudokuId(sudoku) }));
         const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -159,9 +155,8 @@
             }
 
             // Validate each sudoku
-            imported.forEach(sudoku => {
-                if (!sudoku.grid || !sudoku.solution || !sudoku.size || 
-                    !sudoku.boxWidth || !sudoku.boxHeight || !sudoku.regions) {
+            imported.forEach((sudoku) => {
+                if (!sudoku.grid || !sudoku.solution || !sudoku.size || !sudoku.boxWidth || !sudoku.boxHeight || !sudoku.regions) {
                     throw new Error('Invalid sudoku data');
                 }
             });
@@ -263,7 +258,15 @@
         
         <label>
             Schwierigkeit:
-            <input type="range" bind:value={difficulty} min="0.2" max="0.8" step="0.1">
+
+            <input
+                type="range"
+                bind:value={difficulty}
+                min="0.2"
+                max="0.8"
+                step="0.1"
+            />
+
             {(difficulty * 100).toFixed(0)}%
         </label>
         
@@ -277,7 +280,7 @@
         </label>
         
         <label class="flex items-center gap-2">
-            <input type="checkbox" bind:checked={colorRegions}>
+            <input type="checkbox" bind:checked={colorRegions} />
             Regionen einfärben
         </label>
 
@@ -329,16 +332,16 @@
                     boxWidth: boxConfig.width,
                     boxHeight: boxConfig.height,
                     regions: boxConfig.type === 'jigsaw' ? [] : Array.from({ length: gridSize }, (_, i) => {
-                        const boxY = Math.floor(i / boxConfig.width);
-                        const boxX = i % boxConfig.width;
-                        const cells = [];
-                        for (let y = 0; y < boxConfig.height; y++) {
-                            for (let x = 0; x < boxConfig.width; x++) {
-                                cells.push((boxY * boxConfig.height + y) * gridSize + (boxX * boxConfig.width + x));
+                            const boxY = Math.floor(i / boxConfig.width);
+                            const boxX = i % boxConfig.width;
+                            const cells = [];
+                            for (let y = 0; y < boxConfig.height; y++) {
+                                for (let x = 0; x < boxConfig.width; x++) {
+                                    cells.push((boxY * boxConfig.height + y) * gridSize + (boxX * boxConfig.width + x));
+                                }
                             }
-                        }
-                        return cells;
-                    }),
+                            return cells;
+                        }),
                     layoutType: boxConfig.type,
                     puzzleId: 'progress'
                 }}
@@ -359,7 +362,7 @@
                     <SudokuGrid 
                         sudokuData={{...sudoku}} 
                         sequenceNumber={index + 1}
-                        {colorRegions}
+                        colorRegions={colorRegions}
                     />
                     <button 
                         class="bg-indigo-500 text-white px-4 py-2 rounded mt-4 no-print hover:bg-indigo-600"
@@ -380,7 +383,7 @@
                         sudokuData={{...sudoku}} 
                         sequenceNumber={index + 1}
                         forceSolution={true}
-                        {colorRegions}
+                        colorRegions={colorRegions}
                     />
                 </div>
             {/each}

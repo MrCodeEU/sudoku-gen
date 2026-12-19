@@ -1,10 +1,10 @@
 <script>
-    import { browser } from '$app/environment';
+    import { browser } from '$app/env';
     import { onMount } from 'svelte';
-    import { listSudokus } from '$lib/client/api';
-    import SudokuGrid from '$lib/components/SudokuGrid.svelte';
-    import { selectedSudokus, toggleSelection, clearSelection, bulkSelect } from '$lib/stores/selection';
-    import { getValidBoxCombinations } from '$lib/sudokuGen';
+    import { listSudokus } from '#lib/client/api.js';
+    import SudokuGrid from '#lib/components/SudokuGrid.svelte';
+    import { selectedSudokus, toggleSelection, clearSelection, bulkSelect } from '#lib/stores/selection.js';
+    import { getValidBoxCombinations } from '#lib/sudokuGen.js';
     import { goto } from '$app/navigation';
     
     let currentPage = 1;
@@ -42,14 +42,13 @@
     $: layoutOptions = [
         { value: 'regular', label: 'Regulär (alle)' },
         { value: 'jigsaw', label: 'Jigsaw' },
-        ...sizes.flatMap(size => {
+        ...sizes.flatMap((size) => {
             const boxCombos = getValidBoxCombinations(parseInt(size));
-            return boxCombos
-                .filter(combo => combo.type === 'regular')
-                .map(combo => ({
-                    value: `${combo.width}x${combo.height}`,
-                    label: `${size}x${size} (${combo.width}x${combo.height} Boxen)`
-                }));
+
+            return boxCombos.filter((combo) => combo.type === 'regular').map((combo) => ({
+                value: `${combo.width}x${combo.height}`,
+                label: `${size}x${size} (${combo.width}x${combo.height} Boxen)`
+            }));
         })
     ];
 
@@ -74,7 +73,7 @@
 
     function getLayoutLabel(layout) {
         if (!layout) return 'Alle';
-        const found = layouts.find(l => l.value === layout);
+        const found = layouts.find((l) => l.value === layout);
         return found ? found.label : layout;
     }
     
@@ -156,7 +155,7 @@
     }
 </script>
 
-<svelte:window on:click={handleClickOutside} />
+<svelte:window on:click={handleClickOutside}></svelte:window>
 
 <div class="flex h-screen relative">
     <!-- Main Content -->

@@ -1,8 +1,8 @@
 <script>
-    import { page } from '$app/stores';
+    import { page } from '$app/state';
     import { onMount } from 'svelte';
-    import SudokuGrid from '$lib/components/SudokuGrid.svelte';
-    import { getSudoku } from '$lib/client/api';
+    import SudokuGrid from '#lib/components/SudokuGrid.svelte';
+    import { getSudoku } from '#lib/client/api.js';
 
     let sudokus = [];
     let loading = true;
@@ -13,7 +13,7 @@
 
     onMount(async () => {
         try {
-            const ids = $page.url.searchParams.get('ids')?.split(',').filter(Boolean) || [];
+            const ids = page.url.searchParams.get('ids')?.split(',').filter(Boolean) || [];
             if (ids.length === 0) {
                 error = 'Keine Sudokus ausgewählt';
                 return;
@@ -51,19 +51,19 @@
             <h2 class="font-semibold">Druckoptionen:</h2>
             
             <label class="flex items-center gap-2">
-                <input type="checkbox" bind:checked={includeSolutions}>
+                <input type="checkbox" bind:checked={includeSolutions} />
                 Lösungen drucken
             </label>
 
             {#if includeSolutions}
                 <label class="flex items-center gap-2">
-                    <input type="checkbox" bind:checked={alternateLayout}>
+                    <input type="checkbox" bind:checked={alternateLayout} />
                     Lösungen auf Rückseite (alternierend)
                 </label>
             {/if}
 
             <label class="flex items-center gap-2">
-                <input type="checkbox" bind:checked={colorRegions}>
+                <input type="checkbox" bind:checked={colorRegions} />
                 Regionen einfärben
             </label>
 
@@ -91,7 +91,7 @@
                                 sudokuData={sudoku}
                                 sequenceNumber={index + 1}
                                 forceSolution={false}
-                                {colorRegions}
+                                colorRegions={colorRegions}
                             />
                         </div>
                         {#if includeSolutions}
@@ -100,7 +100,7 @@
                                     sudokuData={sudoku}
                                     sequenceNumber={index + 1}
                                     forceSolution={true}
-                                    {colorRegions}
+                                    colorRegions={colorRegions}
                                 />
                             </div>
                         {/if}
@@ -115,7 +115,7 @@
                                 sudokuData={sudoku}
                                 sequenceNumber={index + 1}
                                 forceSolution={false}
-                                {colorRegions}
+                                colorRegions={colorRegions}
                             />
                         </div>
                     {/each}
@@ -130,7 +130,7 @@
                                     sudokuData={sudoku}
                                     sequenceNumber={index + 1}
                                     forceSolution={true}
-                                    {colorRegions}
+                                    colorRegions={colorRegions}
                                 />
                             </div>
                         {/each}
@@ -142,62 +142,62 @@
 </div>
 
 <style>
-@media print {
-    .no-print {
-        display: none !important;
-    }
+    @media print {
+        .no-print {
+            display: none !important;
+        }
     
-    /* Force white background */
-    @page {
-        margin: 15mm;
-    }
+        /* Force white background */
+        @page {
+            margin: 15mm;
+        }
 
-    .solution-number {
+        .solution-number {
         color: #2563eb !important; /* Keep the same blue color as web version */
-    }
+        }
 
-    .text-sm {
-        font-size: 8pt;
-        color: #666666 !important;
-    }
+        .text-sm {
+            font-size: 8pt;
+            color: #666666 !important;
+        }
 
-    .solutions-header {
-        break-before: page;
-        page-break-before: always;
-        margin-bottom: 2cm;
-    }
+        .solutions-header {
+            break-before: page;
+            page-break-before: always;
+            margin-bottom: 2cm;
+        }
 
-    .puzzle-grid {
-        break-inside: avoid;
-        page-break-inside: avoid;
-        margin-bottom: 2cm;
-    }
+        .puzzle-grid {
+            break-inside: avoid;
+            page-break-inside: avoid;
+            margin-bottom: 2cm;
+        }
 
-    .print-content {
-        position: relative;
-        width: calc(100% - 4cm);
-        max-width: 100%;
-        margin: 0 auto;
-    }
+        .print-content {
+            position: relative;
+            width: calc(100% - 4cm);
+            max-width: 100%;
+            margin: 0 auto;
+        }
 
-    .solution-page {
-        break-before: page;
-        page-break-before: always;
-    }
+        .solution-page {
+            break-before: page;
+            page-break-before: always;
+        }
 
-    /* Ensure each puzzle starts on a new page in alternate layout */
-    .puzzle-grid {
-        break-before: page;
-        page-break-before: always;
-        break-after: avoid;
-        page-break-after: avoid;
-        margin-bottom: 0;
-    }
+        /* Ensure each puzzle starts on a new page in alternate layout */
+        .puzzle-grid {
+            break-before: page;
+            page-break-before: always;
+            break-after: avoid;
+            page-break-after: avoid;
+            margin-bottom: 0;
+        }
 
-    /* First puzzle shouldn't have a page break */
-    .puzzle-grid:first-child {
-        break-before: auto;
-        page-break-before: auto;
+        /* First puzzle shouldn't have a page break */
+        .puzzle-grid:first-child {
+            break-before: auto;
+            page-break-before: auto;
+        }
     }
-}
 </style>
