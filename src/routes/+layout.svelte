@@ -1,5 +1,12 @@
 <script>
     import '../app.css';
+    /**
+     * @typedef {Object} Props
+     * @property {import('svelte').Snippet} [children]
+     */
+
+    /** @type {Props} */
+    let { children } = $props();
 </script>
 
 <nav class="bg-gray-800 text-white p-4 mb-4">
@@ -10,5 +17,5 @@
 </nav>
 
 <main>
-    <slot />
+    {@render children?.()}
 </main>

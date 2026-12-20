@@ -1,32 +1,32 @@
 <script>
     import { browser } from '$app/env';
-    import { onMount } from 'svelte';
+    import { onMount, untrack } from 'svelte';
     import { listSudokus } from '#lib/client/api.js';
     import SudokuGrid from '#lib/components/SudokuGrid.svelte';
     import { selectedSudokus, toggleSelection, clearSelection, bulkSelect } from '#lib/stores/selection.js';
     import { getValidBoxCombinations } from '#lib/sudokuGen.js';
     import { goto } from '$app/navigation';
     
-    let currentPage = 1;
-    let perPage = 20; // Changed default
+    let currentPage = $state(1);
+    let perPage = $state(20); // Changed default
     const pageSizes = [10, 20, 50, 100, 500];
-    let loading = false;
-    let error = null;
-    let sudokus = [];
-    let totalPages = 0;
-    let totalItems = 0;  // Add this line
-    let showSidebar = false;
+    let loading = $state(false);
+    let error = $state(null);
+    let sudokus = $state([]);
+    let totalPages = $state(0);
+    let totalItems = $state(0);  // Add this line
+    let showSidebar = $state(false);
 
     // Filter and sort states
-    let filters = {
+    let filters = $state({
         difficulty: '',
         size: '',
         layout: '',
         dateFrom: '',
         dateTo: ''
-    };
-    let sortField = 'created';
-    let sortOrder = 'desc';
+    });
+    let sortField = $state('created');
+    let sortOrder = $state('desc');
 
     // Filter options
     const difficulties = [
@@ -39,7 +39,7 @@
     const sizes = ['9', '12', '16'];
 
     // Dynamic layout options based on available sizes
-    $: layoutOptions = [
+    let layoutOptions = $derived([
         { value: 'regular', label: 'Regulär (alle)' },
         { value: 'jigsaw', label: 'Jigsaw' },
         ...sizes.flatMap((size) => {
@@ -50,10 +50,10 @@
                 label: `${size}x${size} (${combo.width}x${combo.height} Boxen)`
             }));
         })
-    ];
+    ]);
 
     // Replace the static layouts array with our dynamic layoutOptions
-    $: layouts = layoutOptions;
+    let layouts = $derived(layoutOptions);
 
     const sortOptions = [
         { value: 'created', label: 'Erstelldatum' },
@@ -138,9 +138,15 @@
         loadSudokus();
     });
     
-    $: if (browser && (currentPage || filters || sortField || sortOrder || perPage)) {
-        loadSudokus();
-    }
+    // Reload when paging, sorting or a filter changes. The filter fields are
+    // read one by one: with runes, reading `filters` alone does not track them.
+    $effect(() => {
+        void [currentPage, perPage, sortField, sortOrder,
+            filters.difficulty, filters.size, filters.layout, filters.dateFrom, filters.dateTo];
+        if (browser) {
+            untrack(loadSudokus);
+        }
+    });
 
     // Add this function for handling clicks outside
     function handleClickOutside(event) {
@@ -155,7 +161,7 @@
     }
 </script>
 
-<svelte:window on:click={handleClickOutside}></svelte:window>
+<svelte:window onclick={handleClickOutside}></svelte:window>
 
 <div class="flex h-screen relative">
     <!-- Main Content -->
@@ -181,7 +187,7 @@
             <div class="flex flex-wrap gap-2 w-full sm:w-auto">
                 <button 
                     id="sidebar-toggle"
-                    on:click={() => showSidebar = !showSidebar}
+                    onclick={() => showSidebar = !showSidebar}
                     class="bg-gray-500 text-white px-4 py-2 rounded flex items-center gap-2 flex-grow sm:flex-grow-0"
                 >
                     <span>Auswahl ({$selectedSudokus.size})</span>
@@ -192,13 +198,13 @@
                     {/if}
                 </button>
                 <button 
-                    on:click={handleSelectAll}
+                    onclick={handleSelectAll}
                     class="bg-blue-500 text-white px-4 py-2 rounded flex-grow sm:flex-grow-0"
                 >
                     Alle auswählen
                 </button>
                 <button 
-                    on:click={handleDeselectAll}
+                    onclick={handleDeselectAll}
                     class="bg-gray-500 text-white px-4 py-2 rounded flex-grow sm:flex-grow-0"
                 >
                     Alle abwählen
@@ -264,7 +270,7 @@
                             {/each}
                         </select>
                         <button 
-                            on:click={() => sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'}
+                            onclick={() => sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'}
                             class="px-3 py-2 bg-gray-200 rounded"
                         >
                             {sortOrder === 'asc' ? '↑' : '↓'}
@@ -295,7 +301,7 @@
             
             <div class="mt-4 flex justify-end">
                 <button 
-                    on:click={resetFilters}
+                    onclick={resetFilters}
                     class="bg-gray-500 text-white px-4 py-2 rounded"
                 >
                     Filter zurücksetzen
@@ -306,7 +312,7 @@
         <div class="flex gap-2 items-center">
             <button 
                 class="bg-blue-500 text-white px-4 py-2 rounded disabled:bg-blue-300"
-                on:click={() => goToPage(currentPage - 1)}
+                onclick={() => goToPage(currentPage - 1)}
                 disabled={currentPage <= 1 || loading}
             >
                 Vorherige
@@ -318,7 +324,7 @@
             
             <button 
                 class="bg-blue-500 text-white px-4 py-2 rounded disabled:bg-blue-300"
-                on:click={() => goToPage(currentPage + 1)}
+                onclick={() => goToPage(currentPage + 1)}
                 disabled={currentPage >= totalPages || loading}
             >
                 Nächste
@@ -342,7 +348,7 @@
                     <input 
                         type="checkbox"
                         checked={$selectedSudokus.has(sudoku.id)}
-                        on:change={() => toggleSelection(sudoku)}
+                        onchange={() => toggleSelection(sudoku)}
                         class="absolute top-0 right-0 w-6 h-6 z-10"
                     />
                     <div class="text-xs text-gray-500 mb-2">
@@ -362,9 +368,10 @@
 
     <!-- Modified Selection Sidebar with ID -->
     <div id="selection-sidebar"
-         class="fixed top-0 right-0 h-full bg-gray-100 border-l border-gray-200 overflow-y-auto transition-all duration-300 z-50 shadow-lg"
-         class:w-64={showSidebar}
-         class:w-0={!showSidebar}
+         class={[
+             'fixed top-0 right-0 h-full bg-gray-100 border-l border-gray-200 overflow-y-auto transition-all duration-300 z-50 shadow-lg',
+             showSidebar ? 'w-64' : 'w-0'
+         ]}
     >
         <div class="w-64 p-4 {showSidebar ? '' : 'hidden'}">
             <h2 class="text-lg font-bold mb-4">Ausgewählte Sudokus ({$selectedSudokus.size})</h2>
@@ -372,13 +379,13 @@
             {#if $selectedSudokus.size > 0}
                 <div class="flex flex-col gap-2 mb-4">
                     <button 
-                        on:click={viewSelected}
+                        onclick={viewSelected}
                         class="bg-blue-500 text-white px-4 py-2 rounded"
                     >
                         Ausgewählte anzeigen/drucken
                     </button>
                     <button 
-                        on:click={clearSelection}
+                        onclick={clearSelection}
                         class="bg-red-500 text-white px-4 py-2 rounded"
                     >
                         Auswahl löschen

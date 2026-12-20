@@ -1,12 +1,12 @@
 <script>
     import { uploadSudoku, doesSudokuExist } from '#lib/client/api.js';
     
-    export let sudokus = [];
+    let { sudokus = [] } = $props();
     
-    let isUploading = false;
-    let progress = 0;
-    let skipped = 0;
-    let error = null;
+    let isUploading = $state(false);
+    let progress = $state(0);
+    let skipped = $state(0);
+    let error = $state(null);
     
     async function uploadAllSudokus() {
         isUploading = true;
@@ -36,7 +36,7 @@
 
 <div class="inline-block">
     <button
-        on:click={uploadAllSudokus}
+        onclick={uploadAllSudokus}
         disabled={isUploading || sudokus.length === 0}
         class="bg-green-500 text-white px-4 py-2 rounded disabled:bg-green-300"
     >

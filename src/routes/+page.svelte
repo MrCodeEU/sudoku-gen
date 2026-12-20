@@ -6,24 +6,27 @@
     import BulkUpload from '#lib/components/BulkUpload.svelte';
     
     let layoutType = 'regular';
-    let gridSize = 9;
-    let boxConfig = { width: 3, height: 3, type: 'regular' };
-    let difficulty = 0.5;
-    let count = 1;
-    let sudokuDataList = [];
-    let error = null;
-    let generating = false;
-    let progress = 0;
-    let progressGrid = null;
-    let colorRegions = false;  // Add this line
+    let gridSize = $state(9);
+    let boxConfig = $state({ width: 3, height: 3, type: 'regular' });
+    let difficulty = $state(0.5);
+    let count = $state(1);
+    let sudokuDataList = $state([]);
+    let error = $state(null);
+    let generating = $state(false);
+    let progress = $state(0);
+    let progressGrid = $state(null);
+    let colorRegions = $state(false);  // Add this line
     
     let worker;
 
-    $: validSizes = [4, 6, 8, 9, 12, 16];
-    $: boxCombinations = getValidBoxCombinations(gridSize);
-    $: if (boxCombinations.length > 0 && !boxCombinations.some((c) => c.width === boxConfig.width && c.height === boxConfig.height)) {
-        boxConfig = boxCombinations[0];
-    }
+    let validSizes = $derived([4, 6, 8, 9, 12, 16]);
+    let boxCombinations = $derived(getValidBoxCombinations(gridSize));
+    // Pick a valid box layout when the grid size changes (before render, as `$:` did).
+    $effect.pre(() => {
+        if (boxCombinations.length > 0 && !boxCombinations.some((c) => c.width === boxConfig.width && c.height === boxConfig.height)) {
+            boxConfig = boxCombinations[0];
+        }
+    });
 
     async function generatePuzzle() {
         try {
@@ -87,10 +90,10 @@
     }
     
     // Remove automatic regeneration on parameter change to avoid race conditions
-    $: console.log('Current sudoku data:', sudokuDataList);
+    $inspect('Current sudoku data:', sudokuDataList);
 
     // Only cleanup worker on component destruction
-    import { onDestroy } from 'svelte';
+    import { onDestroy, onMount } from 'svelte';
     onDestroy(() => {
         if (worker) {
             console.log('Cleaning up worker');
@@ -98,10 +101,13 @@
         }
     });
     
-    // Only generate initial puzzle in browser
-    $: if (browser && !sudokuDataList.length) {
-        generatePuzzle();
-    }
+    // Generate the initial puzzle once in the browser. An $effect would track
+    // every setting that generatePuzzle reads and regenerate on each change.
+    onMount(() => {
+        if (!sudokuDataList.length) {
+            generatePuzzle();
+        }
+    });
 
     function printSudokus() {
         window.print();
@@ -286,7 +292,7 @@
 
         <button 
             class="bg-blue-500 text-white px-4 py-2 rounded disabled:bg-blue-300"
-            on:click={generatePuzzle}
+            onclick={generatePuzzle}
             disabled={generating}
         >
             {generating ? `Generiere (${progress}%)` : 'Neue Rätsel generieren'}
@@ -294,7 +300,7 @@
 
         <button 
             class="bg-green-500 text-white px-4 py-2 rounded disabled:bg-green-300"
-            on:click={printSudokus}
+            onclick={printSudokus}
             disabled={generating || sudokuDataList.length === 0}
         >
             Sudokus drucken
@@ -302,7 +308,7 @@
 
         <button 
             class="bg-purple-500 text-white px-4 py-2 rounded disabled:bg-purple-300"
-            on:click={exportSudokus}
+            onclick={exportSudokus}
             disabled={generating || sudokuDataList.length === 0}
         >
             Export Sudokus
@@ -313,7 +319,7 @@
             <input
                 type="file"
                 accept=".json"
-                on:change={importSudokus}
+                onchange={importSudokus}
                 class="hidden"
                 disabled={generating}
             />
@@ -366,7 +372,7 @@
                     />
                     <button 
                         class="bg-indigo-500 text-white px-4 py-2 rounded mt-4 no-print hover:bg-indigo-600"
-                        on:click={() => uploadSelectedSudoku(sudoku)}
+                        onclick={() => uploadSelectedSudoku(sudoku)}
                     >
                         Upload Sudoku
                     </button>

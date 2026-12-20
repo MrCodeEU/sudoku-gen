@@ -4,12 +4,12 @@
     import SudokuGrid from '#lib/components/SudokuGrid.svelte';
     import { getSudoku } from '#lib/client/api.js';
 
-    let sudokus = [];
-    let loading = true;
-    let error = null;
-    let includeSolutions = true;
-    let alternateLayout = false; // false = solutions at end, true = alternating
-    let colorRegions = false;  // Add this line
+    let sudokus = $state([]);
+    let loading = $state(true);
+    let error = $state(null);
+    let includeSolutions = $state(true);
+    let alternateLayout = $state(false); // false = solutions at end, true = alternating
+    let colorRegions = $state(false);  // Add this line
 
     onMount(async () => {
         try {
@@ -69,7 +69,7 @@
 
             <button 
                 class="bg-blue-500 text-white px-4 py-2 rounded mt-2"
-                on:click={() => window.print()}
+                onclick={() => window.print()}
             >
                 Drucken
             </button>
