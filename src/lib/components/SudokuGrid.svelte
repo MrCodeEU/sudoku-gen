@@ -1,23 +1,24 @@
 <script>
-    export let sudokuData;
-    export let forceSolution = false;
-    export let sequenceNumber = null; // Add this to receive the sequence number
-    export let small = false; // Add this prop
-    export let colorRegions = false;  // Add this prop
+    /**
+     * @typedef {Object} Props
+     * @property {any} sudokuData
+     * @property {boolean} [forceSolution]
+     * @property {any} [sequenceNumber] - Add this to receive the sequence number
+     * @property {boolean} [small] - Add this prop
+     * @property {boolean} [colorRegions] - Add this prop
+     */
+
+    /** @type {Props} */
+    let {
+        sudokuData,
+        forceSolution = false,
+        sequenceNumber = null,
+        small = false,
+        colorRegions = false
+    } = $props();
     
-    // Add default initialization
-    $: ({ 
-        grid = [], 
-        solution = [], 
-        size = 0, 
-        boxWidth = 0, 
-        boxHeight = 0, 
-        regions = [], 
-        id = null,  // Change puzzleId to id to match the property name in the data
-        layoutType = 'regular'
-    } = sudokuData || {});
     
-    let showSolution = false;
+    let showSolution = $state(false);
 
     function getDifficultyText(difficulty) {
         if (difficulty <= 0.2) return "Sehr einfach";
@@ -27,11 +28,7 @@
         return "Sehr schwer";
     }
 
-    $: console.log('Grid component received data:', { grid, size, boxWidth, boxHeight });
-    $: displaySolution = showSolution || forceSolution;
 
-    // Region index per cell: jigsaw uses the stored regions, regular layouts use boxes
-    $: regionOf = buildRegionMap(size, boxWidth, boxHeight, regions, layoutType);
 
     function buildRegionMap(size, boxWidth, boxHeight, regions, layoutType) {
         const map = new Array(size * size).fill(-1);
@@ -48,10 +45,6 @@
         return map;
     }
 
-    // Grid lines drawn as one SVG overlay (viewBox units = cells) so lines never
-    // overlap cell content and thick segments join cleanly at corners
-    $: thinPath = buildThinPath(size);
-    $: thickPath = buildThickPath(size, regionOf);
 
     function buildThinPath(size) {
         let d = '';
@@ -92,8 +85,27 @@
         return id.toString();
     }
 
+    // Add default initialization
+    let { 
+        grid = [], 
+        solution = [], 
+        size = 0, 
+        boxWidth = 0, 
+        boxHeight = 0, 
+        regions = [], 
+        id = null,  // Change puzzleId to id to match the property name in the data
+        layoutType = 'regular'
+    } = $derived(sudokuData || {});
+    $inspect('Grid component received data:', { grid, size, boxWidth, boxHeight });
+    let displaySolution = $derived(showSolution || forceSolution);
+    // Region index per cell: jigsaw uses the stored regions, regular layouts use boxes
+    let regionOf = $derived(buildRegionMap(size, boxWidth, boxHeight, regions, layoutType));
+    // Grid lines drawn as one SVG overlay (viewBox units = cells) so lines never
+    // overlap cell content and thick segments join cleanly at corners
+    let thinPath = $derived(buildThinPath(size));
+    let thickPath = $derived(buildThickPath(size, regionOf));
     // Remove the sudokuDataList reference that was causing issues
-    $: displayNumber = forceSolution ? '?' : '?';
+    let displayNumber = $derived(forceSolution ? '?' : '?');
 </script>
 
 <div class="flex flex-col items-center gap-2 w-full">
@@ -104,7 +116,7 @@
     {#if !forceSolution}
     <button 
         class="bg-blue-500 text-white px-4 py-2 rounded mb-2 hover:bg-blue-600 no-print"
-        on:click={() => showSolution = !showSolution}
+        onclick={() => showSolution = !showSolution}
     >
       {showSolution ? 'Lösung ausblenden' : 'Lösung anzeigen'}
     </button>
@@ -116,8 +128,8 @@
             style="grid-template-columns: repeat({size}, 1fr); grid-template-rows: repeat({size}, 1fr); --grid-size: {size};"
         >
         {#each grid as cell, index}
-            {@const solutionValue = solution[index]}
-            {@const displayValue = displaySolution ? solutionValue : cell}
+            {const solutionValue = $derived(solution[index])}
+            {const displayValue = $derived(displaySolution ? solutionValue : cell)}
 
             <div class={getCellClasses(index, regionOf, colorRegions)}>
                 <div class="cell-content {displaySolution && !cell ? 'solution-number' : ''}">
