@@ -1,9 +1,8 @@
-import { json } from '@sveltejs/kit';
-import * as db from '$lib/server/db';
+import * as db from '#lib/server/db.js';
 
 export async function GET({ params }) {
     const result = await db.getSudoku(params.id);
-    return json(result);
+    return Response.json(result);
 }
 
 export async function HEAD({ params }) {
